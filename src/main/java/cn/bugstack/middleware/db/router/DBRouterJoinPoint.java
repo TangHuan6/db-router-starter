@@ -14,6 +14,7 @@ import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.lang.reflect.Method;
@@ -24,6 +25,7 @@ import java.lang.reflect.Method;
  * Create by 小傅哥(fustack)
  */
 @Aspect
+//@Order(1)
 @Component("db-router-point")
 public class DBRouterJoinPoint {
 
@@ -36,12 +38,10 @@ public class DBRouterJoinPoint {
     public void aopPoint() {
     }
 
-    @Around("aopPoint()")
-    public Object doRouter(ProceedingJoinPoint jp) throws Throwable {
+    @Around("aopPoint() && @annotation(dbRouter)")
+    public Object doRouter(ProceedingJoinPoint jp, DBRouter dbRouter) throws Throwable {
         Method method = getMethod(jp);
-        DBRouter dbRouter = method.getAnnotation(DBRouter.class);
-//        String dbKey = dbRouter.key();
-        String dbKey = "userId";
+        String dbKey = dbRouter.key();
         if (StringUtils.isBlank(dbKey)) throw new RuntimeException("annotation DBRouter key is null！");
         // 计算路由
         String dbKeyAttr = getAttrValue(dbKey, jp.getArgs());
@@ -66,6 +66,10 @@ public class DBRouterJoinPoint {
     private Method getMethod(JoinPoint jp) throws NoSuchMethodException {
         Signature sig = jp.getSignature();
         MethodSignature methodSignature = (MethodSignature) sig;
+
+        Class<?>[] interfaces = getClass(jp).getInterfaces();
+
+
         return getClass(jp).getMethod(methodSignature.getName(), methodSignature.getParameterTypes());
     }
 
