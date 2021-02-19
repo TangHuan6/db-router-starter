@@ -1,5 +1,6 @@
 package cn.bugstack.middleware.db.router.config;
 
+import cn.bugstack.middleware.db.router.DBRouterConfig;
 import cn.bugstack.middleware.db.router.dynamic.DynamicDataSource;
 import cn.bugstack.middleware.db.router.util.PropertyUtil;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -24,27 +25,41 @@ import java.util.Map;
 @Configuration
 public class DataSourceAutoConfig implements EnvironmentAware {
 
+    private Map<String, Map<String, Object>> dataSourceMap = new HashMap<>();
+
+    private int dbCount;  //分库数
+    private int tbCount;  //分表数
+
+    @Bean
+    public DBRouterConfig dbRouterConfig() {
+        return new DBRouterConfig(dbCount, tbCount);
+    }
+
     @Bean
     public DataSource dataSource() {
-
+        // 创建数据源
         Map<Object, Object> targetDataSources = new HashMap<>();
-        targetDataSources.put("db01", new DriverManagerDataSource("jdbc:mysql://127.0.0.1:3306/bugstack?useUnicode=true", "root", "1234"));
-
+        for (String dbInfo : dataSourceMap.keySet()) {
+            Map<String, Object> objMap = dataSourceMap.get(dbInfo);
+            targetDataSources.put(dbInfo, new DriverManagerDataSource(objMap.get("url").toString(), objMap.get("username").toString(), objMap.get("password").toString()));
+        }
+        // 设置数据源
         DynamicDataSource dynamicDataSource = new DynamicDataSource();
         dynamicDataSource.setTargetDataSources(targetDataSources);
-
         return dynamicDataSource;
     }
 
     @Override
     public void setEnvironment(Environment environment) {
         String prefix = "router.jdbc.datasource.";
+
+        dbCount = Integer.valueOf(environment.getProperty(prefix + "dbCount"));
+        tbCount = Integer.valueOf(environment.getProperty(prefix + "tbCount"));
+
         String dataSources = environment.getProperty(prefix + "list");
-
-        assert dataSources != null;
-        for (String each : dataSources.split(",")) {
-            Map<String, Object> dataSourceProps = PropertyUtil.handle(environment, prefix + each, Map.class);
-
+        for (String dbInfo : dataSources.split(",")) {
+            Map<String, Object> dataSourceProps = PropertyUtil.handle(environment, prefix + dbInfo, Map.class);
+            dataSourceMap.put(dbInfo, dataSourceProps);
         }
     }
 
