@@ -66,10 +66,6 @@ public class DBRouterJoinPoint {
     private Method getMethod(JoinPoint jp) throws NoSuchMethodException {
         Signature sig = jp.getSignature();
         MethodSignature methodSignature = (MethodSignature) sig;
-
-        Class<?>[] interfaces = getClass(jp).getInterfaces();
-
-
         return getClass(jp).getMethod(methodSignature.getName(), methodSignature.getParameterTypes());
     }
 
