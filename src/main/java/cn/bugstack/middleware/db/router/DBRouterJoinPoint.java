@@ -23,7 +23,6 @@ import java.lang.reflect.Method;
  * Create by 小傅哥(fustack)
  */
 @Aspect
-//@Order(1)
 @Component("db-router-point")
 public class DBRouterJoinPoint {
 
