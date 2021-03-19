@@ -14,7 +14,6 @@ import org.springframework.core.env.PropertyResolver;
  */
 public class PropertyUtil {
 
-
     private static int springBootVersion = 1;
 
     static {
